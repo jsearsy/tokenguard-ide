@@ -1,0 +1,5 @@
+test/**
+**/*.test.mjs
+.DS_Store
+*.vsix
+node_modules/**

@@ -1,0 +1,14 @@
+{
+  "name": "tokenguard-ide-worker",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "TokenGuard IDE Cloudflare Worker — Stripe Team License Provisioning, Verification & Privacy-Safe Audit Rollup API",
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "scripts": {
+    "dev:node": "node src/nodeServer.mjs",
+    "test": "node --test test/*.test.mjs"
+  }
+}

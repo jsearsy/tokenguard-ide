@@ -1,0 +1,24 @@
+name = "tokenguard-ide-worker"
+main = "src/index.mjs"
+compatibility_date = "2026-12-01"
+
+[vars]
+ENVIRONMENT = "production"
+STRIPE_PRICE_TEAM = "price_tokenguard_team_59_monthly"
+STRIPE_PRICE_ORG = "price_tokenguard_org_149_monthly"
+
+# Create KV namespaces with:
+#   wrangler kv namespace create LICENSES_KV
+#   wrangler kv namespace create AUDIT_KV
+# Then replace the placeholder IDs below before `wrangler deploy`.
+[[kv_namespaces]]
+binding = "LICENSES_KV"
+id = "REPLACE_WITH_LICENSES_KV_NAMESPACE_ID"
+
+[[kv_namespaces]]
+binding = "AUDIT_KV"
+id = "REPLACE_WITH_AUDIT_KV_NAMESPACE_ID"
+
+# Required secrets (set via `wrangler secret put <NAME>`):
+# - STRIPE_WEBHOOK_SECRET   (whsec_... from Stripe Dashboard > Developers > Webhooks)
+# - LICENSE_SIGNING_SECRET  (32+ byte random secret used to HMAC-sign TG-TEAM/TG-ORG keys)

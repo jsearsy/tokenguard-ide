@@ -1,0 +1,90 @@
+name: Publish TokenGuard IDE (VS Code Marketplace + Open VSX)
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Build and test VSIX without publishing to registries'
+        required: false
+        default: 'false'
+        type: boolean
+
+permissions:
+  contents: write
+  id-token: write
+
+jobs:
+  test-and-package:
+    name: Test Core & Package Single VSIX
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Run full Node 22 automated test suite (Extension + Worker)
+        run: node --test extension/test/*.test.mjs worker/test/*.test.mjs
+
+      - name: Package deterministic VSIX artifact
+        working-directory: extension
+        run: |
+          npx --yes @vscode/vsce@latest package --no-dependencies --out ../tokenguard-ide.vsix
+          ls -lh ../tokenguard-ide.vsix
+
+      - name: Upload VSIX build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: tokenguard-ide-vsix
+          path: tokenguard-ide.vsix
+          retention-days: 30
+
+  publish-marketplaces:
+    name: Dual-Publish VSIX (VS Code Marketplace + Open VSX)
+    needs: test-and-package
+    if: ${{ inputs.dry_run != true }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write
+    steps:
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Download packaged VSIX
+        uses: actions/download-artifact@v4
+        with:
+          name: tokenguard-ide-vsix
+          path: .
+
+      - name: Publish to Visual Studio Code Marketplace (Trusted Publishing OIDC or PAT)
+        env:
+          VSCE_PAT: ${{ secrets.VSCE_PAT }}
+        run: |
+          if [ -n "$VSCE_PAT" ]; then
+            npx --yes @vscode/vsce@latest publish --packagePath tokenguard-ide.vsix -p "$VSCE_PAT"
+          else
+            npx --yes @vscode/vsce@latest publish --packagePath tokenguard-ide.vsix --oidc
+          fi
+
+      - name: Publish identical VSIX to Open VSX Registry (Cursor, Windsurf, VSCodium, Antigravity)
+        env:
+          OVSX_PAT: ${{ secrets.OVSX_PAT }}
+        run: |
+          test -n "$OVSX_PAT" || (echo "Missing OVSX_PAT repository secret" && exit 1)
+          npx --yes ovsx@latest publish tokenguard-ide.vsix -p "$OVSX_PAT"
+
+      - name: Attach VSIX to GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: tokenguard-ide.vsix
+          generate_release_notes: true

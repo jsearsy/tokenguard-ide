@@ -1,0 +1,180 @@
+{
+  "name": "tokenguard-ide",
+  "displayName": "TokenGuard IDE — AI Budget, Prompt-Secret Firewall & SOC 2 Provenance",
+  "description": "Local AI token budget & cache-hit tracker, zero-egress prompt-secret/PII firewall loopback proxy, and SOC 2 / ISO 42001 AI-commit provenance for VS Code, Cursor, Windsurf, VSCodium, and Antigravity.",
+  "version": "1.0.0",
+  "publisher": "tokenguard-dev",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "vscode": "^1.90.0",
+    "node": ">=22.0.0"
+  },
+  "categories": [
+    "AI",
+    "Linters",
+    "Other"
+  ],
+  "keywords": [
+    "ai",
+    "llm",
+    "secret-scanner",
+    "firewall",
+    "token-cost",
+    "prompt-cache",
+    "soc2",
+    "iso42001",
+    "cursor",
+    "windsurf",
+    "antigravity",
+    "claude",
+    "openai",
+    "gemini",
+    "openrouter"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/jsearsy/tokenguard-ide"
+  },
+  "homepage": "https://github.com/jsearsy/tokenguard-ide#readme",
+  "bugs": {
+    "url": "https://github.com/jsearsy/tokenguard-ide/issues"
+  },
+  "main": "./src/extension.mjs",
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "contributes": {
+    "commands": [
+      {
+        "command": "tokenguard.startProxy",
+        "title": "TokenGuard: Start Local Proxy"
+      },
+      {
+        "command": "tokenguard.stopProxy",
+        "title": "TokenGuard: Stop Local Proxy"
+      },
+      {
+        "command": "tokenguard.exportAuditReport",
+        "title": "TokenGuard: Export SOC 2 Audit Report"
+      },
+      {
+        "command": "tokenguard.scanWorkspace",
+        "title": "TokenGuard: Scan Workspace for Secrets"
+      },
+      {
+        "command": "tokenguard.activateLicense",
+        "title": "TokenGuard: Activate Team License"
+      },
+      {
+        "command": "tokenguard.insertCommitTrailers",
+        "title": "TokenGuard: Generate AI Commit Trailers"
+      }
+    ],
+    "configuration": {
+      "title": "TokenGuard IDE",
+      "properties": {
+        "tokenguard.proxy.enabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "Automatically start the 127.0.0.1 local AI firewall & telemetry proxy on IDE startup."
+        },
+        "tokenguard.proxy.port": {
+          "type": "number",
+          "default": 4199,
+          "minimum": 1024,
+          "maximum": 65535,
+          "description": "Local loopback port (127.0.0.1) for the TokenGuard AI proxy."
+        },
+        "tokenguard.proxy.mode": {
+          "type": "string",
+          "enum": [
+            "redact",
+            "block"
+          ],
+          "default": "redact",
+          "description": "Action when secrets or PII are detected in outbound AI prompts: 'redact' replaces them with deterministic placeholders; 'block' rejects the request with HTTP 403."
+        },
+        "tokenguard.proxy.defaultUpstream": {
+          "type": "string",
+          "default": "https://api.openai.com",
+          "description": "Default upstream AI provider base URL when no provider route prefix is matched."
+        },
+        "tokenguard.budget.softDailyUsd": {
+          "type": "number",
+          "default": 10,
+          "minimum": 0,
+          "description": "Daily AI spend soft warning threshold in USD."
+        },
+        "tokenguard.budget.hardDailyUsd": {
+          "type": "number",
+          "default": 25,
+          "minimum": 0,
+          "description": "Daily AI spend hard cap in USD. Requests can be blocked when reached."
+        },
+        "tokenguard.budget.monthlyUsd": {
+          "type": "number",
+          "default": 250,
+          "minimum": 0,
+          "description": "Monthly AI spend budget target in USD."
+        },
+        "tokenguard.budget.blockOnHardCap": {
+          "type": "boolean",
+          "default": false,
+          "description": "Block outbound AI proxy requests with HTTP 429 once the hard daily budget cap is reached."
+        },
+        "tokenguard.firewall.redactPii": {
+          "type": "boolean",
+          "default": true,
+          "description": "Detect and redact PII (email addresses and US SSNs) in outbound prompts."
+        },
+        "tokenguard.firewall.enableEntropy": {
+          "type": "boolean",
+          "default": true,
+          "description": "Enable Shannon entropy detection for unlabelled high-entropy secrets."
+        },
+        "tokenguard.firewall.entropyThreshold": {
+          "type": "number",
+          "default": 4.2,
+          "minimum": 3.0,
+          "maximum": 6.0,
+          "description": "Shannon entropy threshold (bits/char) for unlabelled secret detection."
+        },
+        "tokenguard.firewall.ignorePatterns": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [],
+          "description": "Custom regex or literal allowlist patterns excluded from secret redaction."
+        },
+        "tokenguard.firewall.disabledRules": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [],
+          "description": "List of TokenGuard firewall rule IDs to disable."
+        },
+        "tokenguard.license.key": {
+          "type": "string",
+          "default": "",
+          "description": "Optional TokenGuard Team/Org license key (TG-TEAM-... or TG-ORG-...) for SOC 2 rollups and multi-seat management."
+        },
+        "tokenguard.license.serverUrl": {
+          "type": "string",
+          "default": "https://api.tokenguard.dev",
+          "description": "Cloudflare Worker endpoint for license verification and privacy-safe team audit rollups."
+        },
+        "tokenguard.statusBar.show": {
+          "type": "boolean",
+          "default": true,
+          "description": "Display live daily AI spend and cache-hit efficiency in the IDE status bar."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "test": "node --test test/*.test.mjs"
+  }
+}

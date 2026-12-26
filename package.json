@@ -1,0 +1,15 @@
+{
+  "name": "tokenguard-ide-monorepo",
+  "version": "1.0.0",
+  "private": true,
+  "description": "TokenGuard IDE — Multi-IDE AI Token Budget, Local Prompt-Secret Firewall & SOC 2 AI-Commit Provenance Extension + Team License Worker",
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "scripts": {
+    "test": "node --test extension/test/*.test.mjs worker/test/*.test.mjs",
+    "test:extension": "node --test extension/test/*.test.mjs",
+    "test:worker": "node --test worker/test/*.test.mjs",
+    "worker:dev": "node worker/src/nodeServer.mjs"
+  }
+}
