@@ -13,11 +13,11 @@ STRIPE_PRICE_ORG = "price_tokenguard_org_149_monthly"
 # Then replace the placeholder IDs below before `wrangler deploy`.
 [[kv_namespaces]]
 binding = "LICENSES_KV"
-id = "REPLACE_WITH_LICENSES_KV_NAMESPACE_ID"
+id = "ff832ca1f0cd490484b4cd5c446d0d77"
 
 [[kv_namespaces]]
 binding = "AUDIT_KV"
-id = "REPLACE_WITH_AUDIT_KV_NAMESPACE_ID"
+id = "e1f0703206834e3397dad4b95585593e"
 
 # Required secrets (set via `wrangler secret put <NAME>`):
 # - STRIPE_WEBHOOK_SECRET   (whsec_... from Stripe Dashboard > Developers > Webhooks)

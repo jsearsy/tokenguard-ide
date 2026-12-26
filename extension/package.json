@@ -163,7 +163,7 @@
         },
         "tokenguard.license.serverUrl": {
           "type": "string",
-          "default": "https://api.tokenguard.dev",
+          "default": "https://tokenguard-ide-worker.jsears1505.workers.dev",
           "description": "Cloudflare Worker endpoint for license verification and privacy-safe team audit rollups."
         },
         "tokenguard.statusBar.show": {
