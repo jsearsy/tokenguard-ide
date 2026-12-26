@@ -15,6 +15,10 @@ import {
   parseLicenseKey,
   verifyLicenseOnline,
 } from './licenseClient.mjs';
+import {
+  auditInstructionBloat,
+  formatInstructionAuditMarkdown,
+} from './instructionAudit.mjs';
 
 const SKIP_DIRS = new Set(['node_modules', '.git', 'dist', 'build', '.next', 'coverage', '.venv']);
 const MAX_SCAN_FILE_BYTES = 512 * 1024;
@@ -316,6 +320,27 @@ export function createExtensionController(vscode, options = {}) {
     return snippet;
   }
 
+  async function auditInstructions() {
+    const root = getWorkspaceRoot(vscode);
+    const audit = auditInstructionBloat(root);
+    const markdown = formatInstructionAuditMarkdown(audit);
+    const outDir = join(root, '.tokenguard', 'reports');
+    mkdirSync(outDir, { recursive: true });
+    const reportPath = join(outDir, 'icm-audit.md');
+    writeFileSync(reportPath, markdown, 'utf8');
+
+    const topRec = audit.recommendations[0]?.title || 'Maintain lean ICM hygiene';
+    const summaryMsg =
+      `TokenGuard ICM Audit (${audit.status}): ${audit.totalBytes} B (~${audit.totalEstimatedTokens} est. tokens, ${audit.duplicateLongLines} duplicate line(s)). Top action: ${topRec} -> ${reportPath}`;
+
+    if (audit.status === 'bloat_detected') {
+      vscode.window.showWarningMessage(summaryMsg);
+    } else {
+      vscode.window.showInformationMessage(summaryMsg);
+    }
+    return { audit, markdown, reportPath };
+  }
+
   async function insertCommitTrailers() {
     const trailers = generateCommitTrailers(tracker.getEvents());
     if (vscode.env?.clipboard?.writeText) {
@@ -366,6 +391,7 @@ export function createExtensionController(vscode, options = {}) {
       vscode.commands.registerCommand('tokenguard.startProxy', startProxy),
       vscode.commands.registerCommand('tokenguard.stopProxy', stopProxy),
       vscode.commands.registerCommand('tokenguard.quickSetup', copyQuickSetup),
+      vscode.commands.registerCommand('tokenguard.auditInstructions', auditInstructions),
       vscode.commands.registerCommand('tokenguard.exportAuditReport', exportAuditReport),
       vscode.commands.registerCommand('tokenguard.scanWorkspace', scanWorkspace),
       vscode.commands.registerCommand('tokenguard.activateLicense', activateLicense),
@@ -423,6 +449,7 @@ export function createExtensionController(vscode, options = {}) {
     startProxy,
     stopProxy,
     copyQuickSetup,
+    auditInstructions,
     exportAuditReport,
     scanWorkspace,
     activateLicense,

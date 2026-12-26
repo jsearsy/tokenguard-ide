@@ -2,6 +2,11 @@
 
 All notable changes to **TokenGuard IDE** are documented in this file.
 
+## [1.1.0] - 2026-12-26
+
+### Added
+- **AI Instruction Bloat & ICM Architecture Advisor (`TokenGuard: Audit AI Instruction Bloat & ICM Architecture`):** Scans `CLAUDE.md`, `AGENTS.md`, `GEMINI.md`, `.cursorrules`, `.windsurfrules`, `.cursor/rules/*.mdc`, and `.github/copilot-instructions.md` (zero-dep, symlink-safe, 512 KB cap) for >4 KB bloat and repeated 60+ char rules, estimates monthly uncached input spend, and outputs actionable **ICM (Instruction & Context Modularization)** recommendations (`< 2 KB` root router, canonical policy shims, progressive-disclosure `SKILL.md` modules, and 3-task matched A/B token verification) to `.tokenguard/reports/icm-audit.md`.
+
 ## [1.0.2] - 2026-12-26
 
 ### Fixed
