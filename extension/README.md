@@ -17,8 +17,8 @@
 | Plan | Price | Seats | What's Included | Action |
 | :--- | :---: | :---: | :--- | :--- |
 | **Solo** | **Free** | 1 dev | Local prompt-secret/PII firewall, live token & cache-hit meter, workspace secret scanner | Included automatically |
-| **Team** | **\$59 / mo** | Up to 10 devs | Everything in Solo + Git `AI-Assisted` commit trailers, tamper-evident SOC 2 / ISO 42001 CSV/JSON exports, privacy-safe team rollups | [Get Team License →](https://buy.stripe.com/28E7sN0Pk5j99uldkrdfG00) |
-| **Org** | **\$149 / mo** | Up to 40 devs | Everything in Team + organization-wide multi-repo rollups & seat management | [Get Org License →](https://buy.stripe.com/3cIaEZ2XsaDt0XPgwDdfG01) |
+| **Team** | **$59 / mo** | Up to 10 devs | Everything in Solo + Git `AI-Assisted` commit trailers, tamper-evident SOC 2 / ISO 42001 CSV/JSON exports, privacy-safe team rollups | [Get Team License →](https://buy.stripe.com/28E7sN0Pk5j99uldkrdfG00) |
+| **Org** | **$149 / mo** | Up to 40 devs | Everything in Team + organization-wide multi-repo rollups & seat management | [Get Org License →](https://buy.stripe.com/3cIaEZ2XsaDt0XPgwDdfG01) |
 
 *Instant delivery: right after Stripe checkout, your `TG-TEAM-...` / `TG-ORG-...` license key is displayed immediately for 1-click copy. Run **`TokenGuard: Activate Team License`** in your IDE to activate.*
 
