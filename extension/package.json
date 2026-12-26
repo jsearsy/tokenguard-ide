@@ -2,8 +2,14 @@
   "name": "tokenguard-ide",
   "displayName": "TokenGuard IDE — AI Budget, Prompt-Secret Firewall & SOC 2 Provenance",
   "description": "Local AI token budget & cache-hit tracker, zero-egress prompt-secret/PII firewall loopback proxy, and SOC 2 / ISO 42001 AI-commit provenance for VS Code, Cursor, Windsurf, VSCodium, and Antigravity.",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "publisher": "tokenguard-dev",
+  "icon": "media/icon.png",
+  "galleryBanner": {
+    "color": "#0F172A",
+    "theme": "dark"
+  },
+  "qna": "https://github.com/jsearsy/tokenguard-ide/issues",
   "license": "MIT",
   "type": "module",
   "engines": {
