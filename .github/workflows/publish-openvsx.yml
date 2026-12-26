@@ -1,0 +1,34 @@
+name: Publish TokenGuard IDE to Open VSX (Cursor / Windsurf / VSCodium)
+
+on:
+  workflow_dispatch:
+  release:
+    types: [published]
+
+jobs:
+  publish-openvsx:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Run unit tests
+        run: node --test extension/test/*.test.mjs worker/test/*.test.mjs
+
+      - name: Package VSIX
+        working-directory: extension
+        run: npx --yes @vscode/vsce package --no-dependencies -o tokenguard-ide.vsix
+
+      - name: Publish to Open VSX Registry
+        working-directory: extension
+        env:
+          OVSX_PAT: ${{ secrets.OVSX_PAT }}
+        run: |
+          if [ -z "$OVSX_PAT" ]; then
+            echo "OVSX_PAT secret not configured yet. Create a free Eclipse Open VSX token at https://open-vsx.org/user-settings/tokens and add it as GitHub Actions secret OVSX_PAT."
+            exit 1
+          fi
+          npx --yes ovsx publish tokenguard-ide.vsix -p "$OVSX_PAT"
