@@ -80,6 +80,7 @@ jobs:
           OVSX_PAT: ${{ secrets.OVSX_PAT }}
         run: |
           test -n "$OVSX_PAT" || (echo "Missing OVSX_PAT repository secret" && exit 1)
+          npx --yes ovsx@latest create-namespace tokenguard-dev -p "$OVSX_PAT" || true
           npx --yes ovsx@latest publish tokenguard-ide.vsix -p "$OVSX_PAT"
 
       - name: Attach VSIX to GitHub Release
