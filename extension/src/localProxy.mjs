@@ -60,6 +60,19 @@ function sendJson(res, statusCode, payload, extraHeaders = {}) {
  */
 export function resolveUpstreamRoute(reqUrl, headers, config) {
   const upstreams = { ...DEFAULT_UPSTREAMS, ...(config.upstreams || {}) };
+  const normalizedDefault = (config.defaultUpstream || '').replace(/\/+$/, '');
+  const hasCustomGateway =
+    Boolean(normalizedDefault) && normalizedDefault !== DEFAULT_UPSTREAMS.openai;
+
+  const pickUpstream = (provider) => {
+    if (config.upstreams && config.upstreams[provider]) {
+      return config.upstreams[provider].replace(/\/+$/, '');
+    }
+    if (hasCustomGateway) {
+      return normalizedDefault;
+    }
+    return upstreams[provider].replace(/\/+$/, '');
+  };
 
   // Explicit route prefixes: /openai/..., /anthropic/..., /openrouter/..., /gemini/...
   for (const [provider, base] of Object.entries(upstreams)) {
@@ -77,7 +90,7 @@ export function resolveUpstreamRoute(reqUrl, headers, config) {
   if (headers['anthropic-version'] || reqUrl.startsWith('/v1/messages')) {
     return {
       provider: 'anthropic',
-      baseUrl: (config.defaultUpstream || upstreams.anthropic).replace(/\/+$/, ''),
+      baseUrl: pickUpstream('anthropic'),
       targetPath: reqUrl,
     };
   }
@@ -86,7 +99,7 @@ export function resolveUpstreamRoute(reqUrl, headers, config) {
   if (reqUrl.startsWith('/api/v1/')) {
     return {
       provider: 'openrouter',
-      baseUrl: (config.defaultUpstream || upstreams.openrouter).replace(/\/+$/, ''),
+      baseUrl: pickUpstream('openrouter'),
       targetPath: reqUrl,
     };
   }
@@ -95,7 +108,7 @@ export function resolveUpstreamRoute(reqUrl, headers, config) {
   if (reqUrl.includes(':generateContent') || reqUrl.includes(':streamGenerateContent')) {
     return {
       provider: 'gemini',
-      baseUrl: (config.defaultUpstream || upstreams.gemini).replace(/\/+$/, ''),
+      baseUrl: pickUpstream('gemini'),
       targetPath: reqUrl,
     };
   }
@@ -103,7 +116,7 @@ export function resolveUpstreamRoute(reqUrl, headers, config) {
   // Default OpenAI-compatible route
   return {
     provider: 'openai',
-    baseUrl: (config.defaultUpstream || upstreams.openai).replace(/\/+$/, ''),
+    baseUrl: (normalizedDefault || upstreams.openai).replace(/\/+$/, ''),
     targetPath: reqUrl,
   };
 }

@@ -145,8 +145,15 @@ export async function mintLicenseKey(claims, signingSecret) {
 
 /**
  * Cryptographically verify an HMAC-signed TokenGuard license key.
+ * When `options.ignoreExpiration` is true, signature validity is enforced while
+ * expiration is left to the caller (e.g. authoritative KV state after renewal).
  */
-export async function verifyLicenseKeySignature(licenseKey, signingSecret, nowMs = Date.now()) {
+export async function verifyLicenseKeySignature(
+  licenseKey,
+  signingSecret,
+  nowMs = Date.now(),
+  options = {}
+) {
   if (!licenseKey || typeof licenseKey !== 'string') {
     return { valid: false, reason: 'Missing license key' };
   }
@@ -177,9 +184,10 @@ export async function verifyLicenseKeySignature(licenseKey, signingSecret, nowMs
     return { valid: false, reason: 'Corrupt license payload' };
   }
 
-  if (!claims.exp || nowMs > Number(claims.exp) * 1000) {
+  const expired = !claims.exp || nowMs > Number(claims.exp) * 1000;
+  if (expired && !options.ignoreExpiration) {
     return { valid: false, reason: 'License key has expired', claims };
   }
 
-  return { valid: true, claims };
+  return { valid: true, claims, tokenExpired: expired };
 }

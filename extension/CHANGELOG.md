@@ -2,6 +2,17 @@
 
 All notable changes to **TokenGuard IDE** are documented in this file.
 
+## [1.0.2] - 2026-12-26
+
+### Fixed
+- **Multi-provider local proxy routing:** Auto-detected Anthropic (`/v1/messages`), OpenRouter (`/api/v1/`), and Gemini (`:generateContent`) requests now route to their native provider upstreams even when `tokenguard.proxy.defaultUpstream` is left at the default OpenAI URL.
+- **Seamless subscription renewals:** Cloudflare Worker license verification now honors renewed KV expiration and issues silently refreshed keys so active developers are never locked out after renewal.
+- **Offline resilience:** Added a 7-day offline grace window for previously valid Team/Org licenses when the license server is unreachable.
+- **Default license server fallback:** Updated internal code fallback URL to match the live Cloudflare Worker endpoint.
+
+### Added
+- **Quick Setup command (`TokenGuard: Copy AI Client Quick-Setup Snippet`):** One-click clipboard snippet configuring `OPENAI_BASE_URL`, `ANTHROPIC_BASE_URL`, `OPENROUTER_BASE_URL`, and `GEMINI_API_BASE_URL`.
+
 ## [1.0.1] - 2026-12-26
 
 ### Added

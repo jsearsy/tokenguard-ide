@@ -340,3 +340,58 @@ test('GET /v1/checkout/claim and /success deliver minted license key after check
     await srv.close();
   }
 });
+
+test('renewed subscription honors existing license key past original exp and returns refreshedLicenseKey', async () => {
+  const srv = await startWorkerNodeServer({ port: 0 });
+  try {
+    // Mint an already-expired initial token for license id lic_renew_1
+    const oldToken = await mintLicenseKey(
+      {
+        id: 'lic_renew_1',
+        orgId: 'org_renew',
+        tier: 'team',
+        seatCap: 10,
+        iat: 1700000000,
+        exp: 1700003600,
+        subId: 'sub_renew_1',
+      },
+      srv.env.LICENSE_SIGNING_SECRET
+    );
+
+    // Seed KV mapping so invoice.paid renews the exact same licenseId
+    await srv.env.LICENSES_KV.put('sub:sub_renew_1', 'lic_renew_1');
+    const futureExp = Math.floor(Date.now() / 1000) + 35 * 24 * 3600;
+    const renewalEvent = JSON.stringify({
+      id: 'evt_renew_1',
+      type: 'invoice.paid',
+      data: {
+        object: {
+          subscription: 'sub_renew_1',
+          customer: 'org_renew',
+          amount_paid: 5900,
+          lines: { data: [{ period: { end: futureExp } }] },
+        },
+      },
+    });
+    const sig = await signStripeWebhookPayload(renewalEvent, srv.env.STRIPE_WEBHOOK_SECRET);
+    const wh = await fetch(`${srv.url}/webhooks/stripe`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'stripe-signature': sig },
+      body: renewalEvent,
+    });
+    assert.equal(wh.status, 200);
+
+    // Original developer key must still verify cleanly and receive a refreshedLicenseKey
+    const vResp = await fetch(`${srv.url}/v1/license/verify`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ licenseKey: oldToken.licenseKey, machineId: 'dev_renew_1' }),
+    });
+    assert.equal(vResp.status, 200);
+    const vJson = await vResp.json();
+    assert.equal(vJson.valid, true);
+    assert.ok(vJson.refreshedLicenseKey?.startsWith('TG-TEAM-'));
+  } finally {
+    await srv.close();
+  }
+});

@@ -214,7 +214,9 @@ async function handleLicenseVerify(request, env) {
   const licenseKey = String(body.licenseKey || '').trim();
   const machineId = body.machineId ? String(body.machineId).slice(0, 64) : null;
 
-  const sigResult = await verifyLicenseKeySignature(licenseKey, env.LICENSE_SIGNING_SECRET);
+  const sigResult = await verifyLicenseKeySignature(licenseKey, env.LICENSE_SIGNING_SECRET, Date.now(), {
+    ignoreExpiration: true,
+  });
   if (!sigResult.valid) {
     return jsonResponse({ valid: false, error: sigResult.reason }, 401);
   }
@@ -229,6 +231,13 @@ async function handleLicenseVerify(request, env) {
     return jsonResponse({ valid: false, error: 'License has been revoked' }, 403);
   }
 
+  const nowMs = Date.now();
+  const effectiveExpMs = record?.expiresAt ? Date.parse(record.expiresAt) : Number(claims.exp || 0) * 1000;
+  if (!Number.isFinite(effectiveExpMs) || nowMs > effectiveExpMs) {
+    return jsonResponse({ valid: false, error: 'License key has expired' }, 401);
+  }
+
+  const effectiveTier = record?.tier || claims.tier;
   const seatCap = Number(record?.seatCap ?? claims.seatCap);
   const seats = Array.isArray(record?.seats) ? [...record.seats] : [];
 
@@ -239,7 +248,7 @@ async function handleLicenseVerify(request, env) {
           {
             valid: false,
             error: `Seat cap exceeded (${seats.length}/${seatCap} active seats)`,
-            tier: claims.tier,
+            tier: effectiveTier,
             seatCap,
             seatsUsed: seats.length,
           },
@@ -252,12 +261,12 @@ async function handleLicenseVerify(request, env) {
           ...(record || {
             licenseId: claims.id,
             orgId: claims.orgId,
-            tier: claims.tier,
+            tier: effectiveTier,
             seatCap,
             subId: claims.subId,
             revoked: false,
             issuedAt: new Date(claims.iat * 1000).toISOString(),
-            expiresAt: new Date(claims.exp * 1000).toISOString(),
+            expiresAt: new Date(effectiveExpMs).toISOString(),
           }),
           seats,
         };
@@ -266,14 +275,32 @@ async function handleLicenseVerify(request, env) {
     }
   }
 
+  let refreshedLicenseKey = null;
+  if (sigResult.tokenExpired && record?.expiresAt) {
+    const minted = await mintLicenseKey(
+      {
+        id: claims.id,
+        orgId: record.orgId || claims.orgId,
+        tier: effectiveTier,
+        seatCap,
+        iat: Math.floor(nowMs / 1000),
+        exp: Math.floor(effectiveExpMs / 1000),
+        subId: record.subId || claims.subId,
+      },
+      env.LICENSE_SIGNING_SECRET
+    );
+    refreshedLicenseKey = minted.licenseKey;
+  }
+
   return jsonResponse({
     valid: true,
     licenseId: claims.id,
-    orgId: claims.orgId,
-    tier: claims.tier,
+    orgId: record?.orgId || claims.orgId,
+    tier: effectiveTier,
     seatCap,
     seatsUsed: seats.length,
-    expiresAt: new Date(claims.exp * 1000).toISOString(),
+    expiresAt: new Date(effectiveExpMs).toISOString(),
+    ...(refreshedLicenseKey ? { refreshedLicenseKey } : {}),
   });
 }
 
@@ -282,17 +309,25 @@ async function handleAuditRollup(request, env) {
   const bearerKey = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
   const licenseKey = bearerKey || (request.headers.get('x-tokenguard-license') || '').trim();
 
-  const sigResult = await verifyLicenseKeySignature(licenseKey, env.LICENSE_SIGNING_SECRET);
+  const sigResult = await verifyLicenseKeySignature(licenseKey, env.LICENSE_SIGNING_SECRET, Date.now(), {
+    ignoreExpiration: true,
+  });
   if (!sigResult.valid) {
     return jsonResponse({ accepted: false, error: sigResult.reason || 'Valid Team/Org license required' }, 401);
   }
 
   const { claims } = sigResult;
+  let record = null;
   if (env.LICENSES_KV) {
-    const record = await env.LICENSES_KV.get(`license:${claims.id}`, 'json');
+    record = await env.LICENSES_KV.get(`license:${claims.id}`, 'json');
     if (record?.revoked) {
       return jsonResponse({ accepted: false, error: 'License has been revoked' }, 403);
     }
+  }
+
+  const effectiveExpMs = record?.expiresAt ? Date.parse(record.expiresAt) : Number(claims.exp || 0) * 1000;
+  if (!Number.isFinite(effectiveExpMs) || Date.now() > effectiveExpMs) {
+    return jsonResponse({ accepted: false, error: 'License key has expired' }, 401);
   }
 
   let payload;
@@ -452,7 +487,7 @@ export async function handleWorkerRequest(request, env) {
     return jsonResponse({
       ok: true,
       service: 'tokenguard-ide-worker',
-      version: '1.0.0',
+      version: '1.0.2',
       timestamp: new Date().toISOString(),
     });
   }

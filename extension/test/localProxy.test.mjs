@@ -4,7 +4,7 @@ import http from 'node:http';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { LocalProxy } from '../src/localProxy.mjs';
+import { LocalProxy, resolveUpstreamRoute } from '../src/localProxy.mjs';
 import { CostTracker } from '../src/costTracker.mjs';
 
 const FAKE_STRIPE = ['sk', 'live', '51AbCdEfGhIjKlMnOpQrStUvWx'].join('_');
@@ -289,4 +289,30 @@ test('parses SSE streaming responses for Anthropic usage telemetry', async () =>
     await proxy.stop();
     await upstream.close();
   }
+});
+
+test('resolveUpstreamRoute routes Anthropic, OpenRouter, and Gemini to native upstreams when defaultUpstream is OpenAI', () => {
+  const defaultCfg = { defaultUpstream: 'https://api.openai.com' };
+
+  const ant = resolveUpstreamRoute('/v1/messages', { 'anthropic-version': '2023-06-01' }, defaultCfg);
+  assert.equal(ant.provider, 'anthropic');
+  assert.equal(ant.baseUrl, 'https://api.anthropic.com');
+
+  const or = resolveUpstreamRoute('/api/v1/chat/completions', {}, defaultCfg);
+  assert.equal(or.provider, 'openrouter');
+  assert.equal(or.baseUrl, 'https://openrouter.ai');
+
+  const gem = resolveUpstreamRoute('/v1beta/models/gemini-2.5-pro:generateContent', {}, defaultCfg);
+  assert.equal(gem.provider, 'gemini');
+  assert.equal(gem.baseUrl, 'https://generativelanguage.googleapis.com');
+
+  const oa = resolveUpstreamRoute('/v1/chat/completions', {}, defaultCfg);
+  assert.equal(oa.provider, 'openai');
+  assert.equal(oa.baseUrl, 'https://api.openai.com');
+
+  // Custom enterprise gateway override still applies across providers
+  const gw = resolveUpstreamRoute('/v1/messages', { 'anthropic-version': '2023-06-01' }, {
+    defaultUpstream: 'https://llm-gateway.internal',
+  });
+  assert.equal(gw.baseUrl, 'https://llm-gateway.internal');
 });

@@ -9,10 +9,16 @@ import {
   exportReportJson,
   generateCommitTrailers,
 } from './provenance.mjs';
-import { verifyLicenseOnline } from './licenseClient.mjs';
+import {
+  DEFAULT_LICENSE_SERVER_URL,
+  TIER_FEATURES,
+  parseLicenseKey,
+  verifyLicenseOnline,
+} from './licenseClient.mjs';
 
 const SKIP_DIRS = new Set(['node_modules', '.git', 'dist', 'build', '.next', 'coverage', '.venv']);
 const MAX_SCAN_FILE_BYTES = 512 * 1024;
+const OFFLINE_GRACE_MS = 7 * 24 * 60 * 60 * 1000;
 
 function readConfig(vscode) {
   const cfg = vscode.workspace.getConfiguration('tokenguard');
@@ -31,7 +37,7 @@ function readConfig(vscode) {
     ignorePatterns: cfg.get('firewall.ignorePatterns', []),
     disabledRules: cfg.get('firewall.disabledRules', []),
     licenseKey: cfg.get('license.key', ''),
-    licenseServerUrl: cfg.get('license.serverUrl', 'https://api.tokenguard.dev'),
+    licenseServerUrl: cfg.get('license.serverUrl', DEFAULT_LICENSE_SERVER_URL),
     showStatusBar: cfg.get('statusBar.show', true),
   };
 }
@@ -270,9 +276,10 @@ export function createExtensionController(vscode, options = {}) {
 
     if (result.valid) {
       licenseState = result;
+      const keyToStore = result.refreshedLicenseKey || key.trim();
       const config = vscode.workspace.getConfiguration('tokenguard');
       if (typeof config.update === 'function') {
-        await config.update('license.key', key.trim(), true);
+        await config.update('license.key', keyToStore, true);
       }
       updateStatusBar();
       vscode.window.showInformationMessage(
@@ -283,6 +290,30 @@ export function createExtensionController(vscode, options = {}) {
     }
 
     return result;
+  }
+
+  async function copyQuickSetup() {
+    const cfg = readConfig(vscode);
+    const baseUrl = proxy ? proxy.getAddress().url : `http://127.0.0.1:${cfg.proxyPort}`;
+    const snippet = [
+      '# TokenGuard IDE — Local AI Firewall & Cost Telemetry Proxy',
+      `# OpenAI / Cursor / Codex SDK:`,
+      `export OPENAI_BASE_URL="${baseUrl}/v1"`,
+      `# Anthropic / Claude Code:`,
+      `export ANTHROPIC_BASE_URL="${baseUrl}"`,
+      `# OpenRouter:`,
+      `export OPENROUTER_BASE_URL="${baseUrl}/openrouter/api/v1"`,
+      `# Google Gemini:`,
+      `export GEMINI_API_BASE_URL="${baseUrl}/gemini"`,
+    ].join('\n');
+
+    if (vscode.env?.clipboard?.writeText) {
+      await vscode.env.clipboard.writeText(snippet);
+    }
+    vscode.window.showInformationMessage(
+      `TokenGuard quick-setup env vars copied to clipboard (proxy: ${baseUrl}).`
+    );
+    return snippet;
   }
 
   async function insertCommitTrailers() {
@@ -334,6 +365,7 @@ export function createExtensionController(vscode, options = {}) {
     context.subscriptions.push(
       vscode.commands.registerCommand('tokenguard.startProxy', startProxy),
       vscode.commands.registerCommand('tokenguard.stopProxy', stopProxy),
+      vscode.commands.registerCommand('tokenguard.quickSetup', copyQuickSetup),
       vscode.commands.registerCommand('tokenguard.exportAuditReport', exportAuditReport),
       vscode.commands.registerCommand('tokenguard.scanWorkspace', scanWorkspace),
       vscode.commands.registerCommand('tokenguard.activateLicense', activateLicense),
@@ -347,9 +379,30 @@ export function createExtensionController(vscode, options = {}) {
           serverUrl: cfg.licenseServerUrl,
           fetchImpl,
         });
-        if (verified.valid) licenseState = verified;
+        if (verified.valid) {
+          licenseState = verified;
+          if (verified.refreshedLicenseKey) {
+            const config = vscode.workspace.getConfiguration('tokenguard');
+            if (typeof config.update === 'function') {
+              await config.update('license.key', verified.refreshedLicenseKey, true);
+            }
+          }
+        }
       } catch {
-        // Stay offline-resilient; local firewall & tracker always keep working
+        // Offline resilience: honor structurally valid license within 7-day grace window
+        const parsed = parseLicenseKey(cfg.licenseKey);
+        const expMs = parsed.expiresAt ? Date.parse(parsed.expiresAt) : 0;
+        if (parsed.validStructure && expMs + OFFLINE_GRACE_MS > Date.now()) {
+          licenseState = {
+            valid: true,
+            offlineGrace: true,
+            tier: parsed.tier,
+            orgId: parsed.orgId,
+            seatCap: parsed.seatCap,
+            expiresAt: parsed.expiresAt,
+            features: TIER_FEATURES[parsed.tier] || TIER_FEATURES.team,
+          };
+        }
       }
     }
 
@@ -369,6 +422,7 @@ export function createExtensionController(vscode, options = {}) {
     deactivate,
     startProxy,
     stopProxy,
+    copyQuickSetup,
     exportAuditReport,
     scanWorkspace,
     activateLicense,

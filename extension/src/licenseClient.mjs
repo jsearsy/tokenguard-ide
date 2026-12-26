@@ -81,12 +81,14 @@ export function parseLicenseKey(licenseKey) {
   }
 }
 
+export const DEFAULT_LICENSE_SERVER_URL = 'https://tokenguard-ide-worker.jsears1505.workers.dev';
+
 /**
  * Verify a team/org license key against the TokenGuard Cloudflare Worker backend.
  */
 export async function verifyLicenseOnline({
   licenseKey,
-  serverUrl = 'https://api.tokenguard.dev',
+  serverUrl = DEFAULT_LICENSE_SERVER_URL,
   machineId = getAnonymousMachineId(),
   fetchImpl = globalThis.fetch,
 }) {
@@ -118,6 +120,7 @@ export async function verifyLicenseOnline({
     seatCap: data.seatCap,
     seatsUsed: data.seatsUsed,
     expiresAt: data.expiresAt,
+    refreshedLicenseKey: data.refreshedLicenseKey || null,
     features: TIER_FEATURES[data.tier] || TIER_FEATURES.team,
   };
 }
@@ -128,7 +131,7 @@ export async function verifyLicenseOnline({
 export async function uploadAuditRollup({
   licenseKey,
   rollupPayload,
-  serverUrl = 'https://api.tokenguard.dev',
+  serverUrl = DEFAULT_LICENSE_SERVER_URL,
   fetchImpl = globalThis.fetch,
 }) {
   const base = serverUrl.replace(/\/+$/, '');
