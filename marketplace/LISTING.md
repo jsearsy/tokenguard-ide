@@ -29,7 +29,7 @@
 
 ## Pricing
 
-| Feature | Solo Free | Team (\$59/mo) | Org (\$149/mo) |
+| Feature | Solo Free | Team (\$49/mo) | Org (\$149/mo) |
 | :--- | :---: | :---: | :---: |
 | Seats included | 1 dev | Up to 10 devs | Up to 40 devs |
 | Local Prompt-Secret & PII Firewall + Shannon Entropy | Included | Included | Included |

@@ -14,7 +14,7 @@ export const TIER_FEATURES = {
   },
   team: {
     seatCap: 10,
-    priceMonthlyUsd: 59,
+    priceMonthlyUsd: 49,
     localFirewall: true,
     localProxy: true,
     commitTrailers: true,

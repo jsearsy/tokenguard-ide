@@ -168,7 +168,7 @@ test('VS Code host adapter wires status bar, inline diagnostics, workspace scan,
         object: {
           id: 'cs_test_1',
           subscription: 'sub_ext_1',
-          amount_total: 5900,
+          amount_total: 4900,
           metadata: { org_id: 'org_ide_test', tier: 'team' },
         },
       },

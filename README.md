@@ -91,7 +91,7 @@ npx wrangler deploy
 
 ### 2. Configure Stripe Products & Webhook
 1. Create two recurring monthly Stripe Prices in Stripe Dashboard:
-   - **TokenGuard Team**: \$59/month (up to 10 developers) — set `metadata.tier = "team"` and put the price ID in `STRIPE_PRICE_TEAM`.
+   - **TokenGuard Team**: \$49/month (up to 10 developers) — set `metadata.tier = "team"` and put the price ID in `STRIPE_PRICE_TEAM`.
    - **TokenGuard Org**: \$149/month (up to 40 developers) — set `metadata.tier = "org"` and put the price ID in `STRIPE_PRICE_ORG`.
 2. In **Stripe Dashboard → Developers → Webhooks → Add endpoint**:
    - **Endpoint URL:** `https://<your-worker-domain>/webhooks/stripe`

@@ -6,7 +6,7 @@ import {
 import { validateAuditRollupPayload } from './privacyGuard.mjs';
 
 export const PLANS = {
-  team: { tier: 'team', seatCap: 10, priceMonthlyUsd: 59, amountCents: 5900 },
+  team: { tier: 'team', seatCap: 10, priceMonthlyUsd: 49, amountCents: 4900 },
   org: { tier: 'org', seatCap: 40, priceMonthlyUsd: 149, amountCents: 14900 },
 };
 
@@ -64,7 +64,7 @@ function resolvePlanFromStripeObject(obj, env) {
   if (env.STRIPE_PRICE_ORG && priceId === env.STRIPE_PRICE_ORG) return PLANS.org;
   if (env.STRIPE_PRICE_TEAM && priceId === env.STRIPE_PRICE_TEAM) return PLANS.team;
 
-  const amount = Number(obj?.amount_total ?? obj?.amount_paid ?? obj?.plan?.amount ?? 5900);
+  const amount = Number(obj?.amount_total ?? obj?.amount_paid ?? obj?.plan?.amount ?? 4900);
   if (amount >= PLANS.org.amountCents) return PLANS.org;
   return PLANS.team;
 }

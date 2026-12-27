@@ -55,7 +55,7 @@ test('Stripe webhook rejects invalid or replayed signatures with 401', async () 
 test('full Stripe webhook -> license mint -> license verification -> seat cap -> revocation round-trip', async () => {
   const srv = await startWorkerNodeServer({ port: 0 });
   try {
-    // 1. Provision $59/mo Team plan (10 seats)
+    // 1. Provision $49/mo Team plan (10 seats)
     const teamEvent = JSON.stringify({
       id: 'evt_team_1',
       type: 'checkout.session.completed',
@@ -63,7 +63,7 @@ test('full Stripe webhook -> license mint -> license verification -> seat cap ->
         object: {
           id: 'cs_team_1',
           subscription: 'sub_team_123',
-          amount_total: 5900,
+          amount_total: 4900,
           metadata: { org_id: 'org_alpha', tier: 'team' },
         },
       },
@@ -311,7 +311,7 @@ test('GET /v1/checkout/claim and /success deliver minted license key after check
           id: 'cs_live_test_999',
           subscription: 'sub_claim_999',
           customer_email: 'buyer@startup.io',
-          amount_total: 5900,
+          amount_total: 4900,
           metadata: { tier: 'team' },
         },
       },
@@ -368,7 +368,7 @@ test('renewed subscription honors existing license key past original exp and ret
         object: {
           subscription: 'sub_renew_1',
           customer: 'org_renew',
-          amount_paid: 5900,
+          amount_paid: 4900,
           lines: { data: [{ period: { end: futureExp } }] },
         },
       },
