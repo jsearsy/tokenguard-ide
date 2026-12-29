@@ -2,7 +2,7 @@
   "name": "tokenguard-ide",
   "displayName": "TokenGuard IDE — AI Budget, Prompt-Secret Firewall & SOC 2 Provenance",
   "description": "Local AI token budget & cache-hit tracker, zero-egress prompt-secret/PII firewall loopback proxy, and SOC 2 / ISO 42001 AI-commit provenance for VS Code, Cursor, Windsurf, VSCodium, and Antigravity.",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "publisher": "tokenguard-dev",
   "icon": "media/icon.png",
   "galleryBanner": {
@@ -47,6 +47,9 @@
     "url": "https://github.com/jsearsy/tokenguard-ide/issues"
   },
   "main": "./src/extension.mjs",
+  "bin": {
+    "tokenguard-hook": "./bin/tokenguard-hook.mjs"
+  },
   "activationEvents": [
     "onStartupFinished"
   ],
@@ -63,6 +66,14 @@
       {
         "command": "tokenguard.quickSetup",
         "title": "TokenGuard: Copy AI Client Quick-Setup Snippet"
+      },
+      {
+        "command": "tokenguard.copyPreToolUseSetup",
+        "title": "TokenGuard: Copy Zero-Proxy PreToolUse Hook Setup (Claude Code / Cursor)"
+      },
+      {
+        "command": "tokenguard.selfTest",
+        "title": "TokenGuard: Run 5-Second Local Firewall Self-Test"
       },
       {
         "command": "tokenguard.auditInstructions",
@@ -173,12 +184,17 @@
         "tokenguard.license.key": {
           "type": "string",
           "default": "",
-          "description": "Optional TokenGuard Team/Org license key (TG-TEAM-... or TG-ORG-...) for SOC 2 rollups and multi-seat management."
+          "description": "Optional TokenGuard Pro/Team/Org license key (offline HA1.* Ed25519 key via Paddle, or legacy TG-TEAM/TG-ORG key)."
+        },
+        "tokenguard.license.publicKey": {
+          "type": "string",
+          "default": "",
+          "description": "Optional Ed25519 public key (Base64URL/PEM/hex) for 100% offline HA1.* license verification in air-gapped environments."
         },
         "tokenguard.license.serverUrl": {
           "type": "string",
-          "default": "https://tokenguard-ide-worker.jsears1505.workers.dev",
-          "description": "Cloudflare Worker endpoint for license verification and privacy-safe team audit rollups."
+          "default": "",
+          "description": "Optional self-hosted or team Cloudflare Worker endpoint for legacy online license verification and privacy-safe team audit rollups (leave empty for 100% offline mode)."
         },
         "tokenguard.statusBar.show": {
           "type": "boolean",
@@ -186,7 +202,31 @@
           "description": "Display live daily AI spend and cache-hit efficiency in the IDE status bar."
         }
       }
-    }
+    },
+    "walkthroughs": [
+      {
+        "id": "tokenguard.gettingStarted",
+        "title": "Get Started with TokenGuard IDE (Zero-Egress AI Firewall)",
+        "description": "Block secret leaks, MCP rug-pulls, and AGPL installs locally in under 60 seconds — zero cloud proxy required.",
+        "steps": [
+          {
+            "id": "tokenguard.step.scanWorkspace",
+            "title": "1. Scan Workspace for Exposed Secrets",
+            "description": "Scan open files and your repo locally for API keys, tokens, private keys, and PII before an AI agent reads them.\n[Run Workspace Scan](command:tokenguard.scanWorkspace)"
+          },
+          {
+            "id": "tokenguard.step.selfTest",
+            "title": "2. Run 5-Second Local Firewall Self-Test",
+            "description": "Verify secret redaction and <25ms PreToolUse copyleft/secret blocking locally with a synthetic test payload (0 bytes leave your machine).\n[Run 5-Second Self-Test](command:tokenguard.selfTest)"
+          },
+          {
+            "id": "tokenguard.step.preToolUse",
+            "title": "3. Enable Zero-Proxy PreToolUse Hook (Claude Code / Cursor)",
+            "description": "Copy a ready-to-paste PreToolUse hook snippet that blocks secrets, poisoned rulefiles, and AGPL/MITNC installs with zero proxy rewiring.\n[Copy PreToolUse Hook Setup](command:tokenguard.copyPreToolUseSetup)"
+          }
+        ]
+      }
+    ]
   },
   "scripts": {
     "test": "node --test test/*.test.mjs"

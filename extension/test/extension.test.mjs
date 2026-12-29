@@ -4,6 +4,7 @@ import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'no
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createExtensionController } from '../src/extension.mjs';
+import { generateKeypair, signLicense } from '../src/vendor/ed25519-license.mjs';
 import { startWorkerNodeServer } from '../../worker/src/nodeServer.mjs';
 import { signStripeWebhookPayload } from '../../worker/src/crypto.mjs';
 
@@ -189,6 +190,87 @@ test('VS Code host adapter wires status bar, inline diagnostics, workspace scan,
   } finally {
     await controller.deactivate();
     await worker.close();
+    rmSync(workspaceDir, { recursive: true, force: true });
+  }
+});
+
+test('v1.2.0: selfTest, copyPreToolUseSetup, offline HA1.* Ed25519 activation (0 network calls), and VSIX self-containment hygiene', async () => {
+  const workspaceDir = mkdtempSync(join(tmpdir(), 'tg-v120-ws-'));
+  let fetchCalled = 0;
+  const kp = await generateKeypair();
+  const nowSec = Math.floor(Date.now() / 1000);
+  const signedToken = await signLicense(
+    {
+      sku: 'tokenguard-pro',
+      tier: 'pro',
+      seats: 1,
+      sub: 'cus_offline_120',
+      org: 'Offline Pro Dev',
+      iat: nowSec - 60,
+      exp: nowSec + 86400 * 30,
+      features: ['signed-policy-packs', 'ha-evidence-bundles'],
+    },
+    kp.privateKeyPkcs8Pem
+  );
+
+  const vscode = createMockVscode(workspaceDir, {
+    'proxy.enabled': false,
+    'license.publicKey': kp.publicKeyBase64Url,
+  });
+
+  const controller = createExtensionController(vscode, {
+    skipAutoStartProxy: true,
+    fetchImpl: async () => {
+      fetchCalled += 1;
+      throw new Error('Network fetch must never run during offline HA1.* verification');
+    },
+  });
+
+  try {
+    await controller.activate({
+      subscriptions: [],
+      globalStorageUri: { fsPath: join(workspaceDir, '.storage') },
+    });
+
+    assert.ok(vscode.registeredCommands.has('tokenguard.selfTest'));
+    assert.ok(vscode.registeredCommands.has('tokenguard.copyPreToolUseSetup'));
+
+    // 1. 5-second local firewall self-test
+    const selfRes = await controller.runSelfTest();
+    assert.equal(selfRes.passed, true);
+    assert.equal(selfRes.secretRedacted, true);
+    assert.equal(selfRes.preToolUseBlocked, true);
+    assert.ok(selfRes.latencyMs < 500);
+
+    // 2. Zero-proxy PreToolUse hook snippet copy
+    const hookJson = await controller.copyPreToolUseSetup();
+    const parsedHook = JSON.parse(hookJson);
+    assert.equal(parsedHook.hooks.PreToolUse[0].hooks[0].command, 'tokenguard-hook pretooluse');
+    assert.equal(vscode.getClipboard(), hookJson);
+
+    // 3. Offline HA1.* Ed25519 activation with 0 network calls
+    const offlineAct = await controller.activateLicense(signedToken);
+    assert.equal(offlineAct.valid, true);
+    assert.equal(offlineAct.offline, true);
+    assert.equal(offlineAct.tier, 'pro');
+    assert.equal(fetchCalled, 0, 'Offline HA1.* activation must make 0 network calls');
+
+    // 4. VSIX self-containment & branding hygiene (zero ../../../shared, zero jsears1505, zero pre-LLC buy.stripe.com)
+    const extRoot = join(new URL('..', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1'));
+    const pkgTxt = readFileSync(join(extRoot, 'package.json'), 'utf8');
+    const readmeTxt = readFileSync(join(extRoot, 'README.md'), 'utf8');
+    const pkgObj = JSON.parse(pkgTxt);
+    assert.equal(pkgObj.version, '1.2.0');
+    assert.ok(Array.isArray(pkgObj.contributes.walkthroughs) && pkgObj.contributes.walkthroughs.length === 1);
+    assert.equal(pkgTxt.includes('jsears1505'), false);
+    assert.equal(readmeTxt.includes('buy.stripe.com'), false);
+    for (const rel of ['src/offlineLicense.mjs', 'src/pretooluse.mjs', 'src/mcpLock.mjs', 'src/licenseClient.mjs']) {
+      const srcTxt = readFileSync(join(extRoot, rel), 'utf8');
+      assert.equal(srcTxt.includes('../../../shared'), false, `Out-of-tree import found in ${rel}`);
+      assert.equal(srcTxt.includes('jsears1505'), false, `Personal handle found in ${rel}`);
+    }
+  } finally {
+    await controller.deactivate();
     rmSync(workspaceDir, { recursive: true, force: true });
   }
 });

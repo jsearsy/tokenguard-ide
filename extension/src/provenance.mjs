@@ -44,7 +44,10 @@ const SAFE_HASH_FIELDS = new Set([
 export function assertPrivacySafePayload(payload) {
   function walk(node, path, keyName = '') {
     if (typeof node === 'string') {
-      if (SAFE_HASH_FIELDS.has(keyName) && /^[a-f0-9]{16,64}$/.test(node)) {
+      if (
+        (SAFE_HASH_FIELDS.has(keyName) && /^[a-f0-9]{16,64}$/.test(node)) ||
+        (keyName === 'reportId' && /^tg-audit-[a-f0-9]{16}$/.test(node))
+      ) {
         return;
       }
       const scan = scanAndRedactText(node, { redactPii: false, enableEntropy: true });

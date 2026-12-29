@@ -2,6 +2,19 @@
 
 All notable changes to **TokenGuard IDE** are documented in this file.
 
+## [1.2.0] - 2026-12-28
+
+### Added
+- **Zero-Proxy `<25ms` Native `PreToolUse` Gate (`tokenguard-hook`):** Offline Claude Code and Cursor hook CLI blocking secret exfiltration, poisoned AI rulefiles (`CLAUDE.md`, `AGENTS.md`, `.cursorrules`), and `AGPL`/`SSPL`/`BSL`/`MITNC-1.0` package installs before execution with zero proxy rewiring.
+- **`mcp-lock.json` SHA-256 Rug-Pull Guard:** Offline pinning and drift/prompt-injection verification for MCP server configs and tool schemas.
+- **Native Getting Started Walkthrough (`tokenguard.gettingStarted`):** 3-step onboarding walkthrough in VS Code, Cursor, Windsurf, VSCodium, and Antigravity.
+- **5-Second Local Firewall Self-Test (`tokenguard.selfTest`)** and **Copy Zero-Proxy PreToolUse Hook Setup (`tokenguard.copyPreToolUseSetup`)** commands.
+- **100% Offline Ed25519 License Verification (`HA1.*`):** Air-gapped Pro/Team/Org activation via `tokenguard.license.publicKey` with zero network calls.
+
+### Changed
+- Vendored zero-egress Ed25519 and `HA-EVIDENCE-v1` modules inside `extension/src/vendor/` for 100% self-contained `.vsix` packaging.
+- Default `tokenguard.license.serverUrl` is now empty (100% offline-first by default; optional self-hosted worker URL configurable).
+
 ## [1.1.0] - 2026-12-26
 
 ### Added

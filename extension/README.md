@@ -1,36 +1,44 @@
 # TokenGuard IDE
 
-**Local AI Token Budget, Prompt-Secret & PII Firewall, and SOC 2 / ISO 42001 AI-Commit Provenance** for VS Code, Cursor, Windsurf, VSCodium, and Antigravity.
+**Zero-Egress AI Firewall (`<25ms` Native `PreToolUse` Hook + Local Proxy), MCP Rug-Pull Guard, Token Cost Meter & SOC 2 / ISO 42001 Provenance** for VS Code, Cursor, Windsurf, VSCodium, and Antigravity.
 
-- **100% Local Prompt Firewall (`127.0.0.1:4199`)**: Redacts or blocks OpenAI, Anthropic, AWS, GitHub, Stripe, Slack, JWTs, PEM private keys, database URLs, `.env` secrets, emails, SSNs, and high-entropy tokens before they reach external LLM APIs.
-- **Live Token Cost & Prompt-Cache Metering**: Late-2026 pricing across Claude, OpenAI, Gemini, and OpenRouter with exact cache-hit % and dollars saved.
-- **SOC 2 & ISO 42001 Audit Reports**: Zero-code CSV/JSON compliance exports and Git commit provenance trailers.
+Modern LLM APIs increasingly apply default 30-day data retention unless enterprise Zero-Data-Retention (ZDR) agreements are approved. TokenGuard IDE redacts secrets and PII **locally on your workstation** before prompts, shell commands, or MCP tool payloads ever leave your machine.
 
-## Quick Start (Free Solo Tier)
+- **Zero-Proxy `<25ms` Native `PreToolUse` Gate (Claude Code & Cursor):** Deterministic local CLI (`tokenguard-hook`) blocking secret exfiltration, poisoned rulefiles (`CLAUDE.md`, `.cursorrules`, `AGENTS.md`), and `AGPL`/`SSPL`/`BSL`/`MITNC-1.0` package installs before execution—no proxy rewiring required.
+- **`mcp-lock.json` SHA-256 Rug-Pull Guard:** Pin your MCP server configs and tool definitions offline and catch hidden prompt-injection or schema mutations.
+- **100% Local Prompt Firewall (`127.0.0.1:4199`) & Cost/Cache Meter:** Optional loopback proxy tracking real-time USD spend, prompt-cache hit rates, and hard daily caps across Claude, OpenAI, Gemini, and OpenRouter.
+- **Tamper-Evident `HA-EVIDENCE-v1` & SOC 2 / ISO 42001 Exports:** Zero-code CSV/JSON compliance bundles and Git `AI-Assisted` commit trailers ready for external auditors or Atlassian Forge (`AuditProof`).
 
-1. Install **TokenGuard IDE** in VS Code, Cursor, Windsurf, VSCodium, or Antigravity.
-2. Run **`TokenGuard: Start Local Proxy`** (listens only on `127.0.0.1:4199`).
-3. Point your AI coding client / BYOK provider base URL to `http://127.0.0.1:4199` — secrets are redacted locally and real-time spend + cache-hit savings appear immediately in your status bar.
+## 60-Second Quick Start (Zero Proxy Rewiring Required)
 
-## Plans & Instant Self-Serve Team Licensing
+1. Install **TokenGuard IDE** from VS Code Marketplace or Open VSX (Cursor / Windsurf / VSCodium / Antigravity).
+2. Run **`TokenGuard: Scan Workspace for Secrets`** to catch exposed keys or PII immediately.
+3. Run **`TokenGuard: Run 5-Second Local Firewall Self-Test`** to verify local secret redaction and `<25ms` AGPL blocking (0 bytes leave your machine).
+4. Run **`TokenGuard: Copy Zero-Proxy PreToolUse Hook Setup`** and paste into `.claude/settings.json` (or run **`TokenGuard: Start Local Proxy`** if you want loopback spend metering on `127.0.0.1:4199`).
 
-| Plan | Price | Seats | What's Included | Action |
+## Plans & Offline Ed25519 Licensing (`HA1.*` via Paddle Merchant of Record)
+
+| Plan | Price | Seats | What's Included | Availability |
 | :--- | :---: | :---: | :--- | :--- |
-| **Solo** | **Free** | 1 dev | Local prompt-secret/PII firewall, live token & cache-hit meter, workspace secret scanner | Included automatically |
-| **Team** | **$49 / mo** | Up to 10 devs | Everything in Solo + Git `AI-Assisted` commit trailers, tamper-evident SOC 2 / ISO 42001 CSV/JSON exports, privacy-safe team rollups | [Get Team License →](https://buy.stripe.com/28E7sN0Pk5j99uldkrdfG00) |
-| **Org** | **$149 / mo** | Up to 40 devs | Everything in Team + organization-wide multi-repo rollups & seat management | [Get Org License →](https://buy.stripe.com/3cIaEZ2XsaDt0XPgwDdfG01) |
+| **Solo** | **Free (MIT)** | 1 dev | Local workspace secret scanner, `<25ms` `PreToolUse` secret/rulefile/AGPL gate, `mcp-lock.json` pinning, loopback proxy & spend meter | Included automatically |
+| **Solo Pro** | **$29 / yr** | 1 dev | Signed offline `HA-POLICY-SIG-v1` threat/license feeds + `HA-EVIDENCE-v1` compliance receipt exports | Paddle MoR checkout opens Jan 3, 2027 |
+| **Team** | **$49 / mo** | Up to 10 devs | Everything in Pro + cross-IDE policy packs, SOC 2 / ISO 42001 CSV/JSON exports, and `AuditProof` Jira/Confluence bridge | Paddle MoR checkout opens Jan 3, 2027 |
+| **Org** | **$149 / mo** | Up to 40 devs | Everything in Team + organization allowlists, multi-repo rollups, and priority support | Paddle MoR checkout opens Jan 3, 2027 |
 
-*Instant delivery: right after Stripe checkout, your `TG-TEAM-...` / `TG-ORG-...` license key is displayed immediately for 1-click copy. Run **`TokenGuard: Activate Team License`** in your IDE to activate.*
+*100% offline activation: paid plans issue a cryptographically signed `HA1.*` Ed25519 license key verified right inside your IDE with zero account and zero server check-ins. For team inquiries, contact `support@hypnoticassembly.com` (never send secrets or source code).*
 
 ## Commands
 
-- `TokenGuard: Start Local Proxy`
-- `TokenGuard: Stop Local Proxy`
-- `TokenGuard: Export SOC 2 Audit Report`
 - `TokenGuard: Scan Workspace for Secrets`
-- `TokenGuard: Activate Team License`
+- `TokenGuard: Run 5-Second Local Firewall Self-Test`
+- `TokenGuard: Copy Zero-Proxy PreToolUse Hook Setup (Claude Code / Cursor)`
+- `TokenGuard: Audit AI Instruction Bloat & ICM Architecture`
+- `TokenGuard: Start Local Proxy` / `Stop Local Proxy`
+- `TokenGuard: Copy AI Client Quick-Setup Snippet`
+- `TokenGuard: Export SOC 2 Audit Report`
 - `TokenGuard: Generate AI Commit Trailers`
+- `TokenGuard: Activate Team License`
 
 ## Zero-Code Privacy Guarantee
 
-Zero source code, prompts, diffs, or raw secrets are ever transmitted to TokenGuard servers. Team audit rollups enforce strict server-side validation (`HTTP 422`) rejecting any payload containing code or secrets.
+TokenGuard IDE runs 100% locally by default with zero telemetry, zero remote CDNs, and zero code egress. Optional self-hosted team audit rollups enforce strict `HTTP 422` validation rejecting any payload containing source code or raw secrets.

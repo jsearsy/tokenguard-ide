@@ -4,7 +4,7 @@ compatibility_date = "2026-12-01"
 
 [vars]
 ENVIRONMENT = "production"
-STRIPE_PRICE_TEAM = "price_tokenguard_team_59_monthly"
+STRIPE_PRICE_TEAM = "price_tokenguard_team_49_monthly"
 STRIPE_PRICE_ORG = "price_tokenguard_org_149_monthly"
 
 # Create KV namespaces with:

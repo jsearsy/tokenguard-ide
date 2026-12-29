@@ -1,5 +1,18 @@
 import { createHash } from 'node:crypto';
 import os from 'node:os';
+import {
+  ALLOWED_PRO_SKUS,
+  isOfflineHa1License,
+  verifyOfflineProLicense,
+  verifyOfflineProLicenseSync,
+} from './offlineLicense.mjs';
+
+export {
+  ALLOWED_PRO_SKUS,
+  isOfflineHa1License,
+  verifyOfflineProLicense,
+  verifyOfflineProLicenseSync,
+};
 
 const LICENSE_PREFIX_REGEX = /^TG-(TEAM|ORG)-([A-Za-z0-9_-]+)\.([A-Za-z0-9_-]+)$/;
 
@@ -81,7 +94,7 @@ export function parseLicenseKey(licenseKey) {
   }
 }
 
-export const DEFAULT_LICENSE_SERVER_URL = 'https://tokenguard-ide-worker.jsears1505.workers.dev';
+export const DEFAULT_LICENSE_SERVER_URL = '';
 
 /**
  * Verify a team/org license key against the TokenGuard Cloudflare Worker backend.
@@ -97,7 +110,14 @@ export async function verifyLicenseOnline({
     return { valid: false, tier: 'free', reason: parsed.reason };
   }
 
-  const base = serverUrl.replace(/\/+$/, '');
+  const base = String(serverUrl || '').trim().replace(/\/+$/, '');
+  if (!base) {
+    return {
+      valid: false,
+      tier: 'free',
+      reason: 'No online license server configured. Use an offline HA1.* Ed25519 license key or configure tokenguard.license.serverUrl.',
+    };
+  }
   const response = await fetchImpl(`${base}/v1/license/verify`, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },

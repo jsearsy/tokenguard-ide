@@ -12,9 +12,12 @@ import {
 import {
   DEFAULT_LICENSE_SERVER_URL,
   TIER_FEATURES,
+  isOfflineHa1License,
   parseLicenseKey,
   verifyLicenseOnline,
+  verifyOfflineProLicense,
 } from './licenseClient.mjs';
+import { evaluatePreToolUse } from './pretooluse.mjs';
 import {
   auditInstructionBloat,
   formatInstructionAuditMarkdown,
@@ -41,6 +44,7 @@ function readConfig(vscode) {
     ignorePatterns: cfg.get('firewall.ignorePatterns', []),
     disabledRules: cfg.get('firewall.disabledRules', []),
     licenseKey: cfg.get('license.key', ''),
+    licensePublicKey: cfg.get('license.publicKey', ''),
     licenseServerUrl: cfg.get('license.serverUrl', DEFAULT_LICENSE_SERVER_URL),
     showStatusBar: cfg.get('statusBar.show', true),
   };
@@ -260,40 +264,111 @@ export function createExtensionController(vscode, options = {}) {
     return { scannedFiles: files.length, totalFindings, findingsByFile };
   }
 
-  async function activateLicense(providedKey) {
+  async function activateLicense(providedKey, verifyOpts = {}) {
     const cfg = readConfig(vscode);
     const key =
       providedKey ??
       (await vscode.window.showInputBox({
-        prompt: 'Enter your TokenGuard Team/Org license key (TG-TEAM-... or TG-ORG-...)',
+        prompt: 'Enter your TokenGuard license key (offline HA1.* Ed25519 key or TG-TEAM/TG-ORG key)',
         password: false,
         value: cfg.licenseKey,
       }));
 
     if (!key) return { valid: false, tier: 'free', reason: 'Cancelled' };
 
-    const result = await verifyLicenseOnline({
-      licenseKey: key,
-      serverUrl: cfg.licenseServerUrl,
-      fetchImpl,
-    });
+    const trimmedKey = key.trim();
+    let result;
+    if (isOfflineHa1License(trimmedKey)) {
+      const pubKey = verifyOpts.publicKey ?? options.licensePublicKey ?? cfg.licensePublicKey;
+      result = await verifyOfflineProLicense(trimmedKey, pubKey, verifyOpts);
+    } else {
+      result = await verifyLicenseOnline({
+        licenseKey: trimmedKey,
+        serverUrl: cfg.licenseServerUrl,
+        fetchImpl,
+      });
+    }
 
     if (result.valid) {
       licenseState = result;
-      const keyToStore = result.refreshedLicenseKey || key.trim();
+      const keyToStore = result.refreshedLicenseKey || trimmedKey;
       const config = vscode.workspace.getConfiguration('tokenguard');
       if (typeof config.update === 'function') {
         await config.update('license.key', keyToStore, true);
       }
       updateStatusBar();
+      const seatSummary = result.offline
+        ? `${result.seats} seat(s), verified 100% offline`
+        : `${result.seatsUsed}/${result.seatCap} seats`;
       vscode.window.showInformationMessage(
-        `TokenGuard ${result.tier.toUpperCase()} license active (${result.seatsUsed}/${result.seatCap} seats).`
+        `TokenGuard ${result.tier.toUpperCase()} license active (${seatSummary}).`
       );
     } else {
       vscode.window.showErrorMessage(`TokenGuard license verification failed: ${result.reason}`);
     }
 
     return result;
+  }
+
+  async function runSelfTest() {
+    const cfg = readConfig(vscode);
+    const syntheticKey = ['sk', 'live', 'SelfTest0123456789ABCDEFGH'].join('_');
+    const fwRes = scanAndRedactText(`Authorization: Bearer ${syntheticKey}`, getFirewallOptions(cfg));
+    const hookRes = evaluatePreToolUse({
+      tool_name: 'Bash',
+      tool_input: { command: 'pip install pymupdf' },
+    });
+
+    const secretRedacted = fwRes.hasSecrets && !fwRes.redactedText.includes(syntheticKey);
+    const preToolUseBlocked = hookRes.allowed === false && hookRes.exitCode === 2;
+    const passed = secretRedacted && preToolUseBlocked;
+    const summary = passed
+      ? `TokenGuard Self-Test PASS: synthetic secret redacted locally & AGPL pre-install blocked in ${hookRes.latencyMs.toFixed(1)}ms (0 bytes left your machine).`
+      : `TokenGuard Self-Test WARN: secretRedacted=${secretRedacted}, preToolUseBlocked=${preToolUseBlocked}.`;
+
+    if (passed) {
+      vscode.window.showInformationMessage(summary);
+    } else {
+      vscode.window.showWarningMessage(summary);
+    }
+    return {
+      passed,
+      secretRedacted,
+      preToolUseBlocked,
+      latencyMs: hookRes.latencyMs,
+      redactedPreview: fwRes.redactedText,
+      summary,
+    };
+  }
+
+  async function copyPreToolUseSetup() {
+    const hookConfig = JSON.stringify(
+      {
+        hooks: {
+          PreToolUse: [
+            {
+              matcher: 'Bash|Write|Edit|MultiEdit',
+              hooks: [
+                {
+                  type: 'command',
+                  command: 'tokenguard-hook pretooluse',
+                },
+              ],
+            },
+          ],
+        },
+      },
+      null,
+      2
+    );
+
+    if (vscode.env?.clipboard?.writeText) {
+      await vscode.env.clipboard.writeText(hookConfig);
+    }
+    vscode.window.showInformationMessage(
+      'TokenGuard zero-proxy PreToolUse hook JSON copied to clipboard (paste into .claude/settings.json or Cursor hooks).'
+    );
+    return hookConfig;
   }
 
   async function copyQuickSetup() {
@@ -391,6 +466,8 @@ export function createExtensionController(vscode, options = {}) {
       vscode.commands.registerCommand('tokenguard.startProxy', startProxy),
       vscode.commands.registerCommand('tokenguard.stopProxy', stopProxy),
       vscode.commands.registerCommand('tokenguard.quickSetup', copyQuickSetup),
+      vscode.commands.registerCommand('tokenguard.copyPreToolUseSetup', copyPreToolUseSetup),
+      vscode.commands.registerCommand('tokenguard.selfTest', runSelfTest),
       vscode.commands.registerCommand('tokenguard.auditInstructions', auditInstructions),
       vscode.commands.registerCommand('tokenguard.exportAuditReport', exportAuditReport),
       vscode.commands.registerCommand('tokenguard.scanWorkspace', scanWorkspace),
@@ -399,35 +476,45 @@ export function createExtensionController(vscode, options = {}) {
     );
 
     if (cfg.licenseKey) {
-      try {
-        const verified = await verifyLicenseOnline({
-          licenseKey: cfg.licenseKey,
-          serverUrl: cfg.licenseServerUrl,
-          fetchImpl,
-        });
-        if (verified.valid) {
-          licenseState = verified;
-          if (verified.refreshedLicenseKey) {
-            const config = vscode.workspace.getConfiguration('tokenguard');
-            if (typeof config.update === 'function') {
-              await config.update('license.key', verified.refreshedLicenseKey, true);
-            }
+      if (isOfflineHa1License(cfg.licenseKey)) {
+        const pubKey = options.licensePublicKey ?? cfg.licensePublicKey;
+        if (pubKey) {
+          const verified = await verifyOfflineProLicense(cfg.licenseKey, pubKey);
+          if (verified.valid) {
+            licenseState = verified;
           }
         }
-      } catch {
-        // Offline resilience: honor structurally valid license within 7-day grace window
-        const parsed = parseLicenseKey(cfg.licenseKey);
-        const expMs = parsed.expiresAt ? Date.parse(parsed.expiresAt) : 0;
-        if (parsed.validStructure && expMs + OFFLINE_GRACE_MS > Date.now()) {
-          licenseState = {
-            valid: true,
-            offlineGrace: true,
-            tier: parsed.tier,
-            orgId: parsed.orgId,
-            seatCap: parsed.seatCap,
-            expiresAt: parsed.expiresAt,
-            features: TIER_FEATURES[parsed.tier] || TIER_FEATURES.team,
-          };
+      } else if (cfg.licenseServerUrl) {
+        try {
+          const verified = await verifyLicenseOnline({
+            licenseKey: cfg.licenseKey,
+            serverUrl: cfg.licenseServerUrl,
+            fetchImpl,
+          });
+          if (verified.valid) {
+            licenseState = verified;
+            if (verified.refreshedLicenseKey) {
+              const config = vscode.workspace.getConfiguration('tokenguard');
+              if (typeof config.update === 'function') {
+                await config.update('license.key', verified.refreshedLicenseKey, true);
+              }
+            }
+          }
+        } catch {
+          // Offline resilience: honor structurally valid license within 7-day grace window
+          const parsed = parseLicenseKey(cfg.licenseKey);
+          const expMs = parsed.expiresAt ? Date.parse(parsed.expiresAt) : 0;
+          if (parsed.validStructure && expMs + OFFLINE_GRACE_MS > Date.now()) {
+            licenseState = {
+              valid: true,
+              offlineGrace: true,
+              tier: parsed.tier,
+              orgId: parsed.orgId,
+              seatCap: parsed.seatCap,
+              expiresAt: parsed.expiresAt,
+              features: TIER_FEATURES[parsed.tier] || TIER_FEATURES.team,
+            };
+          }
         }
       }
     }
@@ -449,6 +536,8 @@ export function createExtensionController(vscode, options = {}) {
     startProxy,
     stopProxy,
     copyQuickSetup,
+    copyPreToolUseSetup,
+    runSelfTest,
     auditInstructions,
     exportAuditReport,
     scanWorkspace,
